@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="he">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>דירה בהנחה – דשבורד הגרלות</title>
+  <style>
+    :root {
+      --bg:       #0d1117;
+      --surface:  #161b22;
+      --border:   #30363d;
+      --text:     #c9d1d9;
+      --muted:    #8b949e;
+      --accent:   #58a6ff;
+      --green:    #3fb950;
+      --yellow:   #d29922;
+      --orange:   #f0883e;
+      --red:      #f85149;
+      --blue-dim: #1f6feb33;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      direction: rtl;
+      min-height: 100vh;
+    }
+
+    /* ── Header ─────────────────────────────────────── */
+    .header {
+      background: linear-gradient(135deg, #0e2a4a 0%, #1a1f2e 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 20px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .header h1 { font-size: 1.5rem; font-weight: 700; color: #fff; }
+    .header h1 span { color: var(--accent); }
+    .header-meta { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .source-badge {
+      font-size: 0.72rem;
+      background: var(--blue-dim);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      padding: 3px 10px;
+      border-radius: 20px;
+    }
+    #last-updated { font-size: 0.8rem; color: var(--muted); }
+    #refresh-btn {
+      background: var(--accent);
+      color: #0d1117;
+      border: none;
+      padding: 7px 18px;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: opacity 0.2s;
+    }
+    #refresh-btn:hover { opacity: 0.85; }
+    #refresh-btn:disabled { opacity: 0.5; cursor: default; }
+    .countdown { font-size: 0.75rem; color: var(--muted); }
+
+    /* ── Summary cards ──────────────────────────────── */
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 16px;
+      padding: 24px 32px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 20px;
+    }
+    .card .label { font-size: 0.75rem; color: var(--muted); margin-bottom: 6px; }
+    .card .value { font-size: 1.6rem; font-weight: 700; }
+    .card.blue .value  { color: var(--accent); }
+    .card.green .value { color: var(--green); }
+    .card.yellow .value{ color: var(--yellow); }
+    .card.orange .value{ color: var(--orange); }
+    .card.red .value   { color: var(--red); }
+
+    /* ── Controls bar ───────────────────────────────── */
+    .controls {
+      padding: 0 32px 16px;
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .controls input, .controls select {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 14px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      outline: none;
+    }
+    .controls input:focus, .controls select:focus {
+      border-color: var(--accent);
+    }
+    .controls input { min-width: 220px; }
+    .toggle-miluim {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      margin-right: auto;
+    }
+    .toggle-miluim input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; cursor: pointer; }
+
+    /* ── Table ──────────────────────────────────────── */
+    .table-wrap {
+      padding: 0 32px 32px;
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.83rem;
+    }
+    thead th {
+      background: #1a2233;
+      padding: 10px 12px;
+      text-align: right;
+      border-bottom: 2px solid var(--border);
+      white-space: nowrap;
+      color: var(--muted);
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+    thead th:hover { color: var(--text); }
+    thead th.sorted { color: var(--accent); }
+    thead th .sort-arrow { margin-right: 4px; opacity: 0.7; }
+
+    /* city header row */
+    .city-row td {
+      background: #0e1a2a;
+      border-top: 2px solid var(--border);
+      border-bottom: 1px solid #1e2d40;
+      padding: 9px 12px;
+      font-weight: 700;
+      color: var(--accent);
+      font-size: 0.9rem;
+    }
+    .city-row .city-stats {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 400;
+      margin-right: 12px;
+    }
+
+    /* project rows */
+    tbody tr.project-row {
+      border-bottom: 1px solid #1e2433;
+      transition: background 0.15s;
+    }
+    tbody tr.project-row:hover { background: #1a2233; }
+    tbody td {
+      padding: 9px 12px;
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+    td.name-cell { white-space: normal; min-width: 160px; }
+
+    /* probability bar */
+    .prob-cell { min-width: 110px; }
+    .prob-wrap { display: flex; align-items: center; gap: 6px; }
+    .prob-bar-bg {
+      flex: 1;
+      height: 6px;
+      background: #2d333b;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .prob-bar { height: 100%; border-radius: 3px; transition: width 0.3s; }
+    .prob-num { font-weight: 700; font-size: 0.82rem; min-width: 42px; text-align: left; }
+
+    /* color helpers */
+    .c-green  { color: var(--green);  }
+    .c-yellow { color: var(--yellow); }
+    .c-orange { color: var(--orange); }
+    .c-red    { color: var(--red);    }
+    .c-muted  { color: var(--muted);  }
+
+    /* ── States ─────────────────────────────────────── */
+    #state-box {
+      padding: 48px 32px;
+      text-align: center;
+      display: none;
+    }
+    #state-box.visible { display: block; }
+    .spinner {
+      width: 40px; height: 40px;
+      border: 4px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 16px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .error-box {
+      background: #2d1b1b;
+      border: 1px solid #6e2020;
+      border-radius: 10px;
+      padding: 24px;
+      max-width: 600px;
+      margin: 0 auto;
+      text-align: right;
+      line-height: 1.7;
+    }
+    .error-box strong { color: var(--red); font-size: 1rem; }
+    .error-box code {
+      display: block;
+      margin-top: 10px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      background: #1a0e0e;
+      padding: 8px 12px;
+      border-radius: 4px;
+      direction: ltr;
+      text-align: left;
+    }
+    .cors-tip {
+      margin-top: 12px;
+      padding: 12px;
+      background: #1a2233;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      color: var(--text);
+    }
+    .cors-tip a { color: var(--accent); }
+
+    .no-data { color: var(--muted); font-size: 1rem; }
+
+    /* ── Registration deadline badge ────────────────── */
+    .deadline {
+      font-size: 0.72rem;
+      padding: 2px 7px;
+      border-radius: 10px;
+      display: inline-block;
+    }
+    .deadline.urgent { background: #3d1a1a; color: var(--red); }
+    .deadline.soon   { background: #3d2e10; color: var(--orange); }
+    .deadline.ok     { background: #1a2e1a; color: var(--green); }
+
+    @media (max-width: 768px) {
+      .header, .summary, .controls, .table-wrap { padding-right: 16px; padding-left: 16px; }
+      .summary { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Header ───────────────────────────────────────── -->
+<header class="header">
+  <div>
+    <h1>דירה בהנחה – <span>דשבורד הגרלות</span></h1>
+    <div class="source-badge">נתונים מ: dira.moch.gov.il (משרד הבינוי והשיכון)</div>
+  </div>
+  <div class="header-meta">
+    <div id="last-updated">ממתין לטעינה...</div>
+    <div class="countdown" id="countdown"></div>
+    <button id="refresh-btn" onclick="loadData(true)">⟳ רענן</button>
+  </div>
+</header>
+
+<!-- ── Summary cards ─────────────────────────────────── -->
+<section class="summary" id="summary-cards"></section>
+
+<!-- ── Controls ─────────────────────────────────────── -->
+<div class="controls" id="controls" style="display:none">
+  <input id="search-input" type="text" placeholder="חיפוש עיר / פרויקט..." oninput="applyFilters()" />
+  <select id="city-filter" onchange="applyFilters()">
+    <option value="">כל הערים</option>
+  </select>
+  <select id="sort-select" onchange="applySort()">
+    <option value="regularProb_desc">מיון: סיכוי רגיל ↓</option>
+    <option value="regularProb_asc">מיון: סיכוי רגיל ↑</option>
+    <option value="miluimProb_desc">מיון: סיכוי מילואים ↓</option>
+    <option value="miluimProb_asc">מיון: סיכוי מילואים ↑</option>
+    <option value="totalApps_desc">מיון: נרשמים ↓</option>
+    <option value="totalApps_asc">מיון: נרשמים ↑</option>
+    <option value="totalApts_desc">מיון: דירות ↓</option>
+    <option value="city_asc">מיון: עיר א–ת</option>
+  </select>
+  <label class="toggle-miluim">
+    <input type="checkbox" id="show-miluim" checked onchange="renderTable()" />
+    הצג עמודות מילואים
+  </label>
+</div>
+
+<!-- ── State box (loading / error) ───────────────────── -->
+<div id="state-box">
+  <div class="spinner" id="spinner"></div>
+  <div id="error-container"></div>
+  <p id="loading-text" style="color:var(--muted)">טוען נתונים מהאתר הרשמי...</p>
+</div>
+
+<!-- ── Table ─────────────────────────────────────────── -->
+<div class="table-wrap" id="table-wrap" style="display:none">
+  <table id="main-table">
+    <thead id="table-head"></thead>
+    <tbody id="table-body"></tbody>
+  </table>
+</div>
+
+<script>
+/* ────────────────────────────────────────────────────
+   CONFIG
+──────────────────────────────────────────────────── */
+const API_BASE        = 'https://dira.moch.gov.il/api/Invoker';
+const PAGE_SIZE       = 200;
+const REFRESH_MS      = 5 * 60 * 1000; // 5 minutes
+
+/* ────────────────────────────────────────────────────
+   STATE
+──────────────────────────────────────────────────── */
+let allProjects = [];
+let displayProjects = [];
+let sortField = 'regularProb';
+let sortDir   = 'desc';
+let refreshTimer = null;
+let countdownTimer = null;
+let nextRefreshAt = null;
+
+/* ────────────────────────────────────────────────────
+   FETCH
+──────────────────────────────────────────────────── */
+async function fetchPage(pageNumber) {
+  const param = JSON.stringify({ ProjectID: 0, PageNumber: pageNumber, PageSize: PAGE_SIZE });
+  const url   = `${API_BASE}?method=Projects&param=${encodeURIComponent(param)}`;
+  const res   = await fetch(url, {
+    headers: {
+      'Accept': 'application/json, text/plain, */*',
+      'Referer': 'https://dira.moch.gov.il/ProjectsList',
+    }
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText}`);
+  return res.json();
+}
+
+function extractProjects(raw) {
+  // Try known response shapes
+  const candidates = [
+    raw?.data?.Projects,
+    raw?.Response?.Projects,
+    raw?.Projects,
+    raw?.projects,
+  ];
+  for (const c of candidates) {
+    if (Array.isArray(c) && c.length > 0) return { list: c, total: raw?.data?.total ?? raw?.total ?? c.length };
+  }
+  if (Array.isArray(raw) && raw.length > 0) return { list: raw, total: raw.length };
+  throw new Error('מבנה תגובה לא מוכר מה-API. תגובה גולמית:\n' + JSON.stringify(raw).slice(0, 400));
+}
+
+async function loadData(manual = false) {
+  if (manual) clearAutoRefresh();
+  showLoading();
+
+  try {
+    // Page 1
+    const raw1 = await fetchPage(1);
+    const { list: page1, total } = extractProjects(raw1);
+
+    let projects = [...page1];
+
+    // Fetch remaining pages if needed
+    const totalPages = Math.ceil(total / PAGE_SIZE);
+    if (totalPages > 1) {
+      const extras = await Promise.all(
+        Array.from({ length: totalPages - 1 }, (_, i) => fetchPage(i + 2))
+      );
+      for (const raw of extras) {
+        const { list } = extractProjects(raw);
+        projects = projects.concat(list);
+      }
+    }
+
+    allProjects = projects.map(enrichProject);
+    populateCityFilter();
+    applyFilters();
+    updateLastUpdated();
+    showTable();
+    scheduleRefresh();
+
+  } catch (err) {
+    showError(err);
+  }
+}
+
+/* ────────────────────────────────────────────────────
+   ENRICH / COMPUTE
+──────────────────────────────────────────────────── */
+function enrichProject(p) {
+  const totalApts  = +(p.TotalHouses   ?? p.totalHouses   ?? 0);
+  const miluimApts = +(p.MiluimHouseNum ?? p.miluimHouseNum ?? 0);
+  const regularApts = Math.max(totalApts - miluimApts, 0);
+
+  const totalApps   = +(p.LotteryAppNum  ?? p.lotteryAppNum  ?? p.ApplicationNum  ?? 0);
+  const miluimApps  = +(p.MiluimAppNum   ?? p.miluimAppNum   ?? 0);
+  const regularApps = Math.max(totalApps - miluimApps, 0);
+
+  const regularProb = regularApps > 0 ? (regularApts / regularApps) * 100 : null;
+  const miluimProb  = miluimApps  > 0 ? (miluimApts  / miluimApps)  * 100 : null;
+
+  const endDateRaw  = p.RegistrationEndDate ?? p.registrationEndDate ?? p.EndDate ?? '';
+  const endDate     = parseDate(endDateRaw);
+  const daysLeft    = endDate ? Math.ceil((endDate - Date.now()) / 864e5) : null;
+
+  return {
+    ...p,
+    _city:        p.CityDescription ?? p.cityDescription ?? p.City ?? '—',
+    _name:        p.ProjectName      ?? p.projectName      ?? p.Name ?? '—',
+    totalApts, miluimApts, regularApts,
+    totalApps, miluimApps, regularApps,
+    regularProb, miluimProb,
+    endDate, daysLeft,
+  };
+}
+
+function parseDate(s) {
+  if (!s) return null;
+  // "dd/mm/yyyy" or "yyyy-mm-ddTHH:mm:ss"
+  if (/^\d{2}\/\d{2}\/\d{4}/.test(s)) {
+    const [d, m, y] = s.split('/');
+    return new Date(`${y}-${m}-${d}`);
+  }
+  const d = new Date(s);
+  return isNaN(d) ? null : d;
+}
+
+/* ────────────────────────────────────────────────────
+   FILTER & SORT
+──────────────────────────────────────────────────── */
+function applyFilters() {
+  const q    = document.getElementById('search-input').value.trim().toLowerCase();
+  const city = document.getElementById('city-filter').value;
+
+  displayProjects = allProjects.filter(p => {
+    if (city && p._city !== city) return false;
+    if (q && !p._city.toLowerCase().includes(q) && !p._name.toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  applySort(false);
+}
+
+function applySort(reFilter = true) {
+  if (reFilter) applyFilters();
+
+  const raw = document.getElementById('sort-select').value;
+  const [field, dir] = raw.split('_');
+  sortField = field;
+  sortDir   = dir;
+
+  const fieldMap = {
+    regularProb: 'regularProb',
+    miluimProb:  'miluimProb',
+    totalApps:   'totalApps',
+    totalApts:   'totalApts',
+    city:        '_city',
+  };
+  const key = fieldMap[field] ?? field;
+  const mul = dir === 'asc' ? 1 : -1;
+
+  displayProjects.sort((a, b) => {
+    const av = a[key] ?? -Infinity;
+    const bv = b[key] ?? -Infinity;
+    if (typeof av === 'string') return mul * av.localeCompare(bv, 'he');
+    return mul * (av - bv);
+  });
+
+  renderTable();
+}
+
+/* ────────────────────────────────────────────────────
+   CITY FILTER OPTIONS
+──────────────────────────────────────────────────── */
+function populateCityFilter() {
+  const sel = document.getElementById('city-filter');
+  const cities = [...new Set(allProjects.map(p => p._city))].sort((a, b) => a.localeCompare(b, 'he'));
+  sel.innerHTML = '<option value="">כל הערים</option>' +
+    cities.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+}
+
+/* ────────────────────────────────────────────────────
+   RENDER SUMMARY CARDS
+──────────────────────────────────────────────────── */
+function renderSummaryCards(projects) {
+  const cities      = new Set(projects.map(p => p._city)).size;
+  const totalApts   = projects.reduce((s, p) => s + p.totalApts, 0);
+  const totalApps   = projects.reduce((s, p) => s + p.totalApps, 0);
+  const miluimApts  = projects.reduce((s, p) => s + p.miluimApts, 0);
+  const miluimApps  = projects.reduce((s, p) => s + p.miluimApps, 0);
+
+  const best = [...projects]
+    .filter(p => p.regularProb !== null)
+    .sort((a, b) => b.regularProb - a.regularProb)[0];
+
+  document.getElementById('summary-cards').innerHTML = `
+    <div class="card blue">
+      <div class="label">פרויקטים פתוחים</div>
+      <div class="value">${projects.length}</div>
+    </div>
+    <div class="card blue">
+      <div class="label">ערים</div>
+      <div class="value">${cities}</div>
+    </div>
+    <div class="card green">
+      <div class="label">סה״כ דירות</div>
+      <div class="value">${fmtNum(totalApts)}</div>
+    </div>
+    <div class="card yellow">
+      <div class="label">סה״כ נרשמים</div>
+      <div class="value">${fmtNum(totalApps)}</div>
+    </div>
+    <div class="card orange">
+      <div class="label">דירות למילואים</div>
+      <div class="value">${fmtNum(miluimApts)}</div>
+    </div>
+    <div class="card orange">
+      <div class="label">נרשמים מילואים</div>
+      <div class="value">${fmtNum(miluimApps)}</div>
+    </div>
+    ${best ? `
+    <div class="card green">
+      <div class="label">סיכוי גבוה ביותר (רגיל)</div>
+      <div class="value">${fmtProb(best.regularProb)}</div>
+      <div class="label" style="margin-top:4px">${esc(best._city)} – ${esc(best._name)}</div>
+    </div>` : ''}
+  `;
+}
+
+/* ────────────────────────────────────────────────────
+   RENDER TABLE
+──────────────────────────────────────────────────── */
+function renderTable() {
+  const showMiluim = document.getElementById('show-miluim').checked;
+
+  renderSummaryCards(displayProjects);
+
+  // Build grouped structure  city -> [projects]
+  const grouped = {};
+  for (const p of displayProjects) {
+    (grouped[p._city] = grouped[p._city] || []).push(p);
+  }
+
+  // Head
+  document.getElementById('table-head').innerHTML = `<tr>
+    <th onclick="setSortCol('city','asc')">עיר</th>
+    <th onclick="setSortCol('name','asc')">פרויקט</th>
+    <th onclick="setSortCol('totalApts','desc')">דירות<br/>סה״כ</th>
+    <th onclick="setSortCol('regularApts','desc')">דירות<br/>רגיל</th>
+    ${showMiluim ? '<th onclick="setSortCol(\'miluimApts\',\'desc\')">דירות<br/>מילואים</th>' : ''}
+    <th onclick="setSortCol('totalApps','desc')">נרשמים<br/>סה״כ</th>
+    <th onclick="setSortCol('regularApps','desc')">נרשמים<br/>רגיל</th>
+    ${showMiluim ? '<th onclick="setSortCol(\'miluimApps\',\'desc\')">נרשמים<br/>מילואים</th>' : ''}
+    <th onclick="setSortCol('regularProb','desc')" class="sorted">סיכוי<br/>רגיל (%)</th>
+    ${showMiluim ? '<th onclick="setSortCol(\'miluimProb\',\'desc\')">סיכוי<br/>מילואים (%)</th>' : ''}
+    <th>סיום הרשמה</th>
+  </tr>`;
+
+  let html = '';
+  for (const [city, rows] of Object.entries(grouped)) {
+    const cityTotalApts  = rows.reduce((s, r) => s + r.totalApts,  0);
+    const cityTotalApps  = rows.reduce((s, r) => s + r.totalApps,  0);
+    const cityMiluimApts = rows.reduce((s, r) => s + r.miluimApts, 0);
+    const cityMiluimApps = rows.reduce((s, r) => s + r.miluimApps, 0);
+    const colSpan = 9 + (showMiluim ? 3 : 0);
+
+    html += `<tr class="city-row">
+      <td colspan="${colSpan}">
+        ${esc(city)}
+        <span class="city-stats">
+          ${rows.length} פרויקט${rows.length > 1 ? 'ים' : ''} &nbsp;|&nbsp;
+          ${fmtNum(cityTotalApts)} דירות &nbsp;|&nbsp;
+          ${fmtNum(cityTotalApps)} נרשמים
+          ${showMiluim ? `&nbsp;|&nbsp; ${fmtNum(cityMiluimApts)} מילואים` : ''}
+        </span>
+      </td>
+    </tr>`;
+
+    for (const p of rows) {
+      html += `<tr class="project-row">
+        <td class="c-muted" style="font-size:0.78rem">${esc(p._city)}</td>
+        <td class="name-cell">${esc(p._name)}</td>
+        <td style="text-align:center">${p.totalApts > 0 ? p.totalApts : '—'}</td>
+        <td style="text-align:center">${p.regularApts > 0 ? p.regularApts : '—'}</td>
+        ${showMiluim ? `<td style="text-align:center">${p.miluimApts > 0 ? p.miluimApts : '—'}</td>` : ''}
+        <td style="text-align:center">${p.totalApps > 0 ? fmtNum(p.totalApps) : '—'}</td>
+        <td style="text-align:center">${p.regularApps > 0 ? fmtNum(p.regularApps) : '—'}</td>
+        ${showMiluim ? `<td style="text-align:center">${p.miluimApps > 0 ? fmtNum(p.miluimApps) : '—'}</td>` : ''}
+        <td class="prob-cell">${probCell(p.regularProb)}</td>
+        ${showMiluim ? `<td class="prob-cell">${probCell(p.miluimProb)}</td>` : ''}
+        <td>${deadlineBadge(p.daysLeft, p.endDate)}</td>
+      </tr>`;
+    }
+  }
+
+  if (!html) {
+    html = `<tr><td colspan="12" style="text-align:center;padding:32px" class="no-data">לא נמצאו פרויקטים התואמים את הסינון</td></tr>`;
+  }
+
+  document.getElementById('table-body').innerHTML = html;
+}
+
+function setSortCol(field, defaultDir) {
+  const sel = document.getElementById('sort-select');
+  const opt = `${field}_${defaultDir}`;
+  if ([...sel.options].some(o => o.value === opt)) sel.value = opt;
+  applySort();
+}
+
+/* ── Probability cell ──────────────────────────── */
+function probCell(prob) {
+  if (prob === null || prob === undefined) return '<span class="c-muted">—</span>';
+  const pct    = Math.min(prob, 100);
+  const cls    = pct >= 20 ? 'c-green' : pct >= 8 ? 'c-yellow' : pct >= 3 ? 'c-orange' : 'c-red';
+  const barClr = pct >= 20 ? '#3fb950' : pct >= 8 ? '#d29922' : pct >= 3 ? '#f0883e' : '#f85149';
+  const label  = prob > 100 ? `>${pct.toFixed(1)}%` : `${pct.toFixed(1)}%`;
+  const width  = Math.min(pct * 2, 100);
+  return `<div class="prob-wrap">
+    <div class="prob-bar-bg"><div class="prob-bar" style="width:${width}%;background:${barClr}"></div></div>
+    <span class="prob-num ${cls}">${label}</span>
+  </div>`;
+}
+
+/* ── Deadline badge ────────────────────────────── */
+function deadlineBadge(daysLeft, date) {
+  if (daysLeft === null) return '<span class="c-muted">—</span>';
+  const dateStr = date ? date.toLocaleDateString('he-IL', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
+  if (daysLeft <= 0)  return `<span class="deadline urgent">הסתיים</span>`;
+  if (daysLeft <= 7)  return `<span class="deadline urgent">⚠ ${daysLeft} ימים (${dateStr})</span>`;
+  if (daysLeft <= 21) return `<span class="deadline soon">${daysLeft} ימים (${dateStr})</span>`;
+  return `<span class="deadline ok">${dateStr}</span>`;
+}
+
+/* ────────────────────────────────────────────────────
+   AUTO-REFRESH
+──────────────────────────────────────────────────── */
+function scheduleRefresh() {
+  clearAutoRefresh();
+  nextRefreshAt = Date.now() + REFRESH_MS;
+  refreshTimer  = setTimeout(() => loadData(), REFRESH_MS);
+  countdownTimer = setInterval(updateCountdown, 10000);
+  updateCountdown();
+}
+
+function clearAutoRefresh() {
+  if (refreshTimer)   clearTimeout(refreshTimer);
+  if (countdownTimer) clearInterval(countdownTimer);
+}
+
+function updateCountdown() {
+  if (!nextRefreshAt) return;
+  const sec = Math.max(0, Math.round((nextRefreshAt - Date.now()) / 1000));
+  const m   = Math.floor(sec / 60);
+  const s   = sec % 60;
+  document.getElementById('countdown').textContent =
+    sec > 0 ? `רענון אוטומטי בעוד ${m}:${String(s).padStart(2,'0')}` : '';
+}
+
+/* ────────────────────────────────────────────────────
+   UI HELPERS
+──────────────────────────────────────────────────── */
+function showLoading() {
+  document.getElementById('state-box').className        = 'visible';
+  document.getElementById('spinner').style.display      = 'block';
+  document.getElementById('loading-text').style.display = 'block';
+  document.getElementById('error-container').innerHTML  = '';
+  document.getElementById('table-wrap').style.display   = 'none';
+  document.getElementById('controls').style.display     = 'none';
+  document.getElementById('refresh-btn').disabled       = true;
+}
+
+function showTable() {
+  document.getElementById('state-box').className        = '';
+  document.getElementById('table-wrap').style.display   = 'block';
+  document.getElementById('controls').style.display     = 'flex';
+  document.getElementById('refresh-btn').disabled       = false;
+}
+
+function showError(err) {
+  const isCors = err.message && (
+    err.message.toLowerCase().includes('failed to fetch') ||
+    err.message.toLowerCase().includes('networkerror') ||
+    err.message.toLowerCase().includes('cors') ||
+    err.message.toLowerCase().includes('load failed')
+  );
+
+  document.getElementById('spinner').style.display      = 'none';
+  document.getElementById('loading-text').style.display = 'none';
+  document.getElementById('refresh-btn').disabled       = false;
+  document.getElementById('state-box').className        = 'visible';
+
+  const extra = isCors ? `
+    <div class="cors-tip">
+      <strong>מדוע זה קורה?</strong><br/>
+      הדפדפן חוסם בקשות ישירות ל-API ממקור שאינו <code>dira.moch.gov.il</code> (הגבלת CORS).<br/><br/>
+      <strong>פתרון מהיר:</strong> התקן את הרחבת
+      <a href="https://chromewebstore.google.com/detail/cors-unblock/lfhmikememgdcahcdlaciloancbhjino" target="_blank">CORS Unblock</a>
+      לדפדפן ולחץ רענן, <strong>אך השתמש בה לצרכי פיתוח בלבד</strong>.<br/><br/>
+      <strong>פתרון קבוע:</strong> הפעל שרת proxy מקומי קטן (Node/Python) שמעביר את הבקשות ל-API.
+    </div>` : '';
+
+  document.getElementById('error-container').innerHTML = `
+    <div class="error-box">
+      <strong>שגיאה בטעינת הנתונים</strong><br/>
+      ${esc(err.message || String(err))}
+      ${extra}
+    </div>`;
+}
+
+function updateLastUpdated() {
+  const now = new Date();
+  document.getElementById('last-updated').textContent =
+    'עודכן: ' + now.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
+function fmtNum(n) {
+  return Number(n).toLocaleString('he-IL');
+}
+
+function fmtProb(p) {
+  if (p === null || p === undefined) return '—';
+  return (Math.min(p, 100)).toFixed(1) + '%';
+}
+
+function esc(s) {
+  return String(s ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+/* ────────────────────────────────────────────────────
+   BOOT
+──────────────────────────────────────────────────── */
+loadData();
+</script>
+</body>
+</html>
